@@ -1,0 +1,17 @@
+# Reference repositories (not part of the deployment)
+eg/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# Local runtime state, secrets & logs
+.env
+.miui_state/
+data/
+logs/
+*.log
