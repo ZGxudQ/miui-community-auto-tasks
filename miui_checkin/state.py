@@ -26,6 +26,10 @@ logger = logging.getLogger("miui_checkin")
 CACHE_REFRESH_INTERVAL_SECONDS = 4 * 24 * 3600
 
 
+class WeakEncryptionKeyError(RuntimeError):
+    """Raised when attempting to persist sensitive cache in GitHub Actions without a Secret key."""
+
+
 def derive_encryption_key(explicit_key: Optional[str] = None) -> tuple[bytes, bool]:
     """Derive a 32-byte AES-256 key from Secrets.
 
@@ -153,10 +157,8 @@ class EncryptedStateStore:
         if not force and not self.should_persist():
             return False
 
-        if not self.is_strong_key:
-            logger.warning(
-                "当前未使用高熵加密密钥（建议配置 STATE_ENCRYPTION_KEY Secret，公开仓库尤为重要）。"
-            )
+        if not self.is_strong_key and os.getenv("GITHUB_ACTIONS") == "true":
+            raise WeakEncryptionKeyError("请先在仓库 Secrets 中设置 STATE_ENCRYPTION_KEY")
 
         self._data["version"] = self.VERSION
         self._data["saved_at"] = int(time.time())

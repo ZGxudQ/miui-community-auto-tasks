@@ -22,7 +22,7 @@ permissions:
 
 concurrency:
   group: miui-checkin
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   checkin:

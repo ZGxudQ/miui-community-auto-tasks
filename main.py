@@ -61,6 +61,18 @@ def build_parser() -> argparse.ArgumentParser:
         default=180,
         help="等待扫码超时时间（秒）",
     )
+    qr_parser.add_argument(
+        "--generate-only",
+        type=Path,
+        default=None,
+        help="仅生成二维码并将轮询链接写入指定临时文件（用于 GitHub Actions 立刻展示图片二维码）",
+    )
+    qr_parser.add_argument(
+        "--poll-file",
+        type=Path,
+        default=None,
+        help="从指定临时文件读取轮询链接并等待扫码完成",
+    )
 
     return parser
 
@@ -70,13 +82,21 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     setup_logging(debug=args.debug)
 
-    from miui_checkin.runner import run_checkin, run_qr_login
+    from miui_checkin.runner import run_checkin, run_qr_generate, run_qr_login
 
     if args.command == "qr-login":
+        if args.generate_only:
+            return run_qr_generate(
+                account_index=args.account_index,
+                timeout_seconds=args.timeout,
+                output_file=args.generate_only,
+                config_path=args.config,
+            )
         return run_qr_login(
             account_index=args.account_index,
             timeout_seconds=args.timeout,
             config_path=args.config,
+            poll_file=args.poll_file,
         )
 
     max_delay = getattr(args, "max_delay", int(os.getenv("MIUI_MAX_DELAY", "0") or "0"))
