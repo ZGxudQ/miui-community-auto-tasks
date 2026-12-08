@@ -56,6 +56,26 @@ def derive_encryption_key(explicit_key: Optional[str] = None) -> tuple[bytes, bo
     return hashlib.sha256(material.encode("utf-8")).digest(), False
 
 
+def encrypt_secret_token(plaintext: str, explicit_key: Optional[str] = None) -> str:
+    """Encrypt a short string with AES-256-GCM into a compact URL-safe token."""
+    key, is_strong = derive_encryption_key(explicit_key)
+    if not is_strong and os.getenv("GITHUB_ACTIONS") == "true":
+        raise WeakEncryptionKeyError("请先在仓库 Secrets 中设置 STATE_ENCRYPTION_KEY")
+    nonce = get_random_bytes(12)
+    cipher = AES.new(key, AES.MODE_GCM, nonce=nonce)
+    ciphertext, tag = cipher.encrypt_and_digest(plaintext.encode("utf-8"))
+    return base64.urlsafe_b64encode(nonce + tag + ciphertext).decode("ascii")
+
+
+def decrypt_secret_token(token: str, explicit_key: Optional[str] = None) -> str:
+    """Decrypt a token created by `encrypt_secret_token`."""
+    key, _ = derive_encryption_key(explicit_key)
+    raw = base64.urlsafe_b64decode(token.encode("ascii"))
+    nonce, tag, ciphertext = raw[:12], raw[12:28], raw[28:]
+    cipher = AES.new(key, AES.MODE_GCM, nonce=nonce)
+    return cipher.decrypt_and_verify(ciphertext, tag).decode("utf-8")
+
+
 class EncryptedStateStore:
     """AES-256-GCM encrypted JSON state file for cookies/passToken caching."""
 

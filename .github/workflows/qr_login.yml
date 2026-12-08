@@ -22,7 +22,70 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  qr-login:
+  generate-qr:
+    name: 1. Generate QR Code
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      encrypted_lp: ${{ steps.gen.outputs.encrypted_lp }}
+    env:
+      MIUI_CONFIG: ${{ secrets.MIUI_CONFIG }}
+      MIUI_ACCOUNTS: ${{ secrets.MIUI_ACCOUNTS }}
+      MIUI_UID: ${{ secrets.MIUI_UID }}
+      MIUI_PASSWORD: ${{ secrets.MIUI_PASSWORD }}
+      MIUI_PASS_TOKEN: ${{ secrets.MIUI_PASS_TOKEN }}
+      MIUI_COOKIES: ${{ secrets.MIUI_COOKIES }}
+      MIUI_LOGIN_UA: ${{ secrets.MIUI_LOGIN_UA }}
+      STATE_ENCRYPTION_KEY: ${{ secrets.STATE_ENCRYPTION_KEY }}
+      TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+      TG_USER_ID: ${{ secrets.TG_USER_ID }}
+      TG_API_HOST: ${{ secrets.TG_API_HOST }}
+      BARK_PUSH: ${{ secrets.BARK_PUSH }}
+      SERVERCHAN_KEY: ${{ secrets.SERVERCHAN_KEY }}
+      PUSH_KEY: ${{ secrets.PUSH_KEY }}
+      PUSH_PLUS_TOKEN: ${{ secrets.PUSH_PLUS_TOKEN }}
+      DD_BOT_TOKEN: ${{ secrets.DD_BOT_TOKEN }}
+      DD_BOT_SECRET: ${{ secrets.DD_BOT_SECRET }}
+      FSKEY: ${{ secrets.FSKEY }}
+      FS_SECRET: ${{ secrets.FS_SECRET }}
+      QYWX_KEY: ${{ secrets.QYWX_KEY }}
+      NTFY_URL: ${{ secrets.NTFY_URL }}
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+      GOTIFY_URL: ${{ secrets.GOTIFY_URL }}
+      GOTIFY_TOKEN: ${{ secrets.GOTIFY_TOKEN }}
+      DEER_KEY: ${{ secrets.DEER_KEY }}
+      SMTP_SERVER: ${{ secrets.SMTP_SERVER }}
+      SMTP_EMAIL: ${{ secrets.SMTP_EMAIL }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      SMTP_TO: ${{ secrets.SMTP_TO }}
+      WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+      ONEPUSH_NOTIFIER: ${{ secrets.ONEPUSH_NOTIFIER }}
+      ONEPUSH_PARAMS: ${{ secrets.ONEPUSH_PARAMS }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Generate QR Code
+        id: gen
+        run: |
+          python main.py qr-login \
+            --generate-qr \
+            --account-index "${{ github.event.inputs.account_index }}" \
+            --timeout "${{ github.event.inputs.timeout }}"
+
+  wait-for-scan:
+    name: 2. Wait for QR Scan
+    needs: generate-qr
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -34,7 +97,6 @@ jobs:
       MIUI_COOKIES: ${{ secrets.MIUI_COOKIES }}
       MIUI_LOGIN_UA: ${{ secrets.MIUI_LOGIN_UA }}
       STATE_ENCRYPTION_KEY: ${{ secrets.STATE_ENCRYPTION_KEY }}
-      # 推送渠道（配置后会自动将二维码链接发送到你的手机）
       TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
       TG_USER_ID: ${{ secrets.TG_USER_ID }}
       TG_API_HOST: ${{ secrets.TG_API_HOST }}
@@ -81,20 +143,13 @@ jobs:
           restore-keys: |
             miui-state-
 
-      - name: Generate QR Code
-        run: |
-          python main.py qr-login \
-            --account-index "${{ github.event.inputs.account_index }}" \
-            --timeout "${{ github.event.inputs.timeout }}" \
-            --generate-only "$RUNNER_TEMP/miui_qr_lp.txt"
-
       - name: Wait for QR Scan
         id: qr
         run: |
           python main.py qr-login \
+            --encrypted-lp "${{ needs.generate-qr.outputs.encrypted_lp }}" \
             --account-index "${{ github.event.inputs.account_index }}" \
-            --timeout "${{ github.event.inputs.timeout }}" \
-            --poll-file "$RUNNER_TEMP/miui_qr_lp.txt"
+            --timeout "${{ github.event.inputs.timeout }}"
 
       - name: Save encrypted cookie cache
         if: always() && steps.qr.outputs.state_updated == 'true'

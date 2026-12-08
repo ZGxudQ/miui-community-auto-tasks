@@ -17,7 +17,12 @@ from .config import AccountConfig, AppConfig, load_config, mask_uid
 from .crypto_utils import get_checkin_token
 from .models import AccountRunSummary, TaskExecutionRecord
 from .notify import dispatch_notifications
-from .state import EncryptedStateStore, WeakEncryptionKeyError
+from .state import (
+    EncryptedStateStore,
+    WeakEncryptionKeyError,
+    decrypt_secret_token,
+    encrypt_secret_token,
+)
 from .tasks import BaseTask, CheckIn
 
 logger = logging.getLogger("miui_checkin")
@@ -318,6 +323,7 @@ def _present_qr_code(
     login_url: str,
     timeout_seconds: int,
     config: AppConfig,
+    write_summary: bool = False,
 ) -> None:
     qr_notice = (
         f"请在 {timeout_seconds} 秒内打开下方链接或扫描二维码完成小米账号登录：\n"
@@ -329,16 +335,21 @@ def _present_qr_code(
     if os.getenv("GITHUB_ACTIONS") == "true":
         if pushed > 0:
             logger.info("登录二维码已发送到你的通知软件，请直接在手机上打开扫码。")
+            if write_summary:
+                write_github_step_summary("## 小米社区扫码登录\n\n> 登录二维码已发送到你的通知软件，请直接在手机上打开扫码。")
         else:
-            logger.info("请点击下方链接打开高清二维码，或切换到本页左侧 Summary 面板直接扫码：")
-            logger.info("%s", qr_img_url)
-            qr_md = (
-                "## 小米社区扫码登录\n\n"
-                f"请在 **{timeout_seconds} 秒**内使用手机扫码确认登录（也可以直接点链接打开）：\n\n"
-                f"![小米登录二维码]({qr_img_url})\n\n"
-                f"[点此直接打开高清二维码]({qr_img_url})\n"
-            )
-            write_github_step_summary(qr_md)
+            logger.info("请点击下方链接打开高清二维码并扫码确认登录：")
+            print(qr_img_url, flush=True)
+            if write_summary:
+                qr_md = (
+                    "## 小米社区扫码登录\n\n"
+                    f"请在 **{timeout_seconds} 秒**内使用手机扫描下方二维码确认登录：\n\n"
+                    "<p align=\"center\">\n"
+                    f"  <img src=\"{qr_img_url}\" alt=\"小米登录二维码\" width=\"240\" />\n"
+                    "</p>\n\n"
+                    f"如果图片未显示，可直接点此打开：[打开高清二维码]({qr_img_url})\n"
+                )
+                write_github_step_summary(qr_md)
     else:
         logger.info("请使用手机扫描下方二维码或浏览器打开: %s", qr_img_url)
         print(render_ascii_qrcode(login_url), flush=True)
@@ -347,10 +358,9 @@ def _present_qr_code(
 def run_qr_generate(
     account_index: int = 0,
     timeout_seconds: int = 180,
-    output_file: Optional[Path] = None,
     config_path: Optional[Path] = None,
 ) -> int:
-    """Step 1 of split QR login: generate QR code, render image in Summary, save poll URL."""
+    """Job 1 of 2-job QR login: render QR image in Summary immediately and output encrypted lp_url."""
     from .config import mask_secret
 
     config = load_config(config_path=config_path)
@@ -363,11 +373,9 @@ def run_qr_generate(
     qr_img_url, login_url, lp_url = auth.start_qr_login()
     mask_secret(lp_url)
 
-    _present_qr_code(qr_img_url, login_url, timeout_seconds, config)
-
-    if output_file:
-        output_file.parent.mkdir(parents=True, exist_ok=True)
-        output_file.write_text(lp_url, encoding="utf-8")
+    _present_qr_code(qr_img_url, login_url, timeout_seconds, config, write_summary=True)
+    encrypted_lp = encrypt_secret_token(lp_url)
+    set_github_output("encrypted_lp", encrypted_lp)
     return 0
 
 
@@ -375,7 +383,7 @@ def run_qr_login(
     account_index: int = 0,
     timeout_seconds: int = 180,
     config_path: Optional[Path] = None,
-    poll_file: Optional[Path] = None,
+    encrypted_lp: Optional[str] = None,
 ) -> int:
     """Interactive QR login workflow designed for manual GitHub Actions `workflow_dispatch`."""
     from .config import mask_secret
@@ -392,17 +400,18 @@ def run_qr_login(
         account = AccountConfig()
 
     auth = XiaomiAuth(account)
-    if poll_file and poll_file.is_file():
-        lp_url = poll_file.read_text(encoding="utf-8").strip()
-        mask_secret(lp_url)
+    if encrypted_lp:
         try:
-            poll_file.unlink()
-        except OSError:
-            pass
+            lp_url = decrypt_secret_token(encrypted_lp.strip())
+        except Exception as exc:  # noqa: BLE001
+            logger.error("解密二维码轮询链接失败: %s", exc)
+            set_github_output("state_updated", "false")
+            return 1
+        mask_secret(lp_url)
     else:
         qr_img_url, login_url, lp_url = auth.start_qr_login()
         mask_secret(lp_url)
-        _present_qr_code(qr_img_url, login_url, timeout_seconds, config)
+        _present_qr_code(qr_img_url, login_url, timeout_seconds, config, write_summary=False)
 
     logger.info("正在等待扫码确认（最多等待 %d 秒）...", timeout_seconds)
     uid, cookies = auth.wait_for_qr_login(lp_url, timeout_seconds=timeout_seconds)
