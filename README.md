@@ -197,6 +197,6 @@
   </picture>
 </a>
 
-## 开源协议
+## 许可证
 
 本项目基于 [GNU General Public License v3.0 (GPL-3.0)](https://github.com/ZGxudQ/miui-forum-auto-tasks/blob/main/LICENSE) 开源。
