@@ -32,6 +32,7 @@ class BaseTask:
     """Base handler for Xiaomi Community daily tasks."""
 
     NAME: str = ""
+    ALIASES: Tuple[str, ...] = ()
     CONFIG_KEY: str = ""
     PARAMS: Dict[str, Any] = {}
     DATA: Dict[str, Any] = {}
@@ -51,6 +52,7 @@ class BaseTask:
         self.token = token
         self.user_agent = account.user_agent
         self.session = session or requests.Session()
+        self.level_display: str = ""
 
     def _build_headers(self, url: str) -> Dict[str, str]:
         host = urlparse(url).netloc or "api-alpha.vip.miui.com"
@@ -122,6 +124,12 @@ class BaseTask:
                         logger.error("获取每日任务状态失败: %s", api_data.message)
                     return []
 
+                for section in (api_data.data or []):
+                    if isinstance(section, dict) and section.get("cakeType") == 1:
+                        head = section.get("head") or {}
+                        if head.get("desc") == "社区成长等级" and head.get("title"):
+                            self.level_display = str(head["title"]).strip()
+
                 sections = [
                     section
                     for section in (api_data.data or [])
@@ -139,7 +147,8 @@ class BaseTask:
                         tasks_result.append(DailyTaskItem(name=name, completed=completed, desc=desc))
                         seen_names.add(name)
 
-                if WxSign.NAME not in seen_names:
+                wx_names = {WxSign.NAME, *WxSign.ALIASES}
+                if not (seen_names & wx_names):
                     tasks_result.append(
                         DailyTaskItem(name=WxSign.NAME, completed=False, desc=WxSign.NAME)
                     )
@@ -376,7 +385,8 @@ class CarrotPull(BaseTask):
 
 
 class WxSign(BaseTask):
-    NAME = "小米社区微信小程序签到获额外成长值"
+    NAME = "小米社区微信小程序签到获成长值"
+    ALIASES = ("小米社区微信小程序签到获额外成长值",)
     CONFIG_KEY = "WxSign"
     PARAMS = {"miui_vip_a_ph": "{miui_vip_a_ph}"}
     DATA = {"action": "WECHAT_CHECKIN_TASK"}
@@ -396,3 +406,5 @@ for _task_cls in (
     WxSign,
 ):
     BaseTask.AVAILABLE_TASKS[_task_cls.NAME] = _task_cls
+    for _alias in _task_cls.ALIASES:
+        BaseTask.AVAILABLE_TASKS[_alias] = _task_cls

@@ -277,17 +277,35 @@ class TestTasksAndRunner(unittest.TestCase):
                     "status": 200,
                     "entity": [
                         {
+                            "cakeType": 1,
+                            "head": {"title": "3段 初级成员", "desc": "社区成长等级"},
+                        },
+                        {
+                            "cakeType": 2,
                             "head": {"title": "每日任务"},
                             "data": [
                                 {"title": "每日签到", "showType": 1, "desc": "签到"},
                                 {"title": "浏览帖子超过10秒", "showType": 1, "desc": "浏览"},
                                 {"title": "浏览个人主页10s", "showType": 0, "desc": "已完成"},
+                                {"title": "小米社区微信小程序签到获成长值", "showType": 1, "desc": "微信签到"},
                             ],
-                        }
+                        },
                     ],
                 }
             )
-            checkin_info_resp = FakeResponse({"entity": {"checkinInfoList": ["提示", "今日+1概率 50%"]}})
+            checkin_info_resp = FakeResponse(
+                {
+                    "entity": {
+                        "continueCheckInDays": 1,
+                        "checkin7DaysDetail": [0, 0, 5, -1, -1, -1, -1],
+                        "continueCheckin7DaysDetail": [0, 0, 0, -1, -1, -1, -1],
+                        "checkinInfoList": [
+                            "签到成长值随机，连续签到有惊喜~",
+                            "双重惊喜：每天可在小米社区微信小程序额外签到一次",
+                        ],
+                    }
+                }
+            )
             mine_info_resp = FakeResponse(
                 {"status": 200, "entity": {"userInfo": {"userGrowLevelInfo": {"title": "4段", "point": 888}}}}
             )
@@ -317,7 +335,11 @@ class TestTasksAndRunner(unittest.TestCase):
             summary_md = summary_file.read_text(encoding="utf-8")
             self.assertIn("小米社区自动签到报告", summary_md)
             self.assertIn("123***789", summary_md)
+            self.assertIn("3段 初级成员", summary_md)
             self.assertIn("888", summary_md)
+            self.assertIn("✅ 今日已签到（+5） · 已连续签到 **1** 天", summary_md)
+            self.assertIn("周三 ✅(+5)", summary_md)
+            self.assertIn("<summary>签到规则说明</summary>", summary_md)
             self.assertIn("每日签到", summary_md)
             self.assertIn("浏览帖子超过10秒", summary_md)
             self.assertIn(WxSign.NAME, summary_md)

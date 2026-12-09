@@ -10,7 +10,7 @@ from typing import Callable, Dict, Optional, Tuple
 import requests
 
 from .config import AccountConfig, mask_secret
-from .models import LoginResultHandler
+from .models import CheckinInfoResult, LoginResultHandler
 from .tasks import BaseTask
 
 logger = logging.getLogger("miui_checkin")
@@ -350,8 +350,8 @@ class XiaomiAuth:
                 time.sleep(2)
         return None, None
 
-    def fetch_checkin_info(self) -> str:
-        """Fetch check-in announcement / +1 probability info."""
+    def fetch_checkin_info(self) -> CheckinInfoResult:
+        """Fetch check-in streak days, status, and rule hints."""
         headers = {
             "Accept": "*/*",
             "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
@@ -381,11 +381,11 @@ class XiaomiAuth:
             )
             logger.debug("签到公告返回: %s", resp.text)
             data = resp.json()
-            info_list = data.get("entity", {}).get("checkinInfoList") or []
-            notice = " / ".join(str(x) for x in info_list if x)
-            if notice:
-                logger.info("[%s] 签到信息: %s", self.account.display_name, notice)
-            return notice
+            entity = data.get("entity") or {}
+            info = CheckinInfoResult.from_api(entity)
+            if info.streak_days is not None:
+                logger.info("[%s] 已连续签到 %d 天", self.account.display_name, info.streak_days)
+            return info
         except Exception as exc:  # noqa: BLE001
             logger.warning("[%s] 获取签到公告失败（不影响签到）: %s", self.account.display_name, exc)
-            return ""
+            return CheckinInfoResult()

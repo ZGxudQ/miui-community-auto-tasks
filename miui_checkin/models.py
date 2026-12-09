@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import re
 from typing import Any, Dict, List, NamedTuple, Optional
 
 
@@ -140,6 +141,105 @@ class UserInfoResult:
         )
 
 
+_STREAK_TEXT_RE = re.compile(r"连续签到\s*(\d+)\s*天")
+
+
+@dataclass
+class CheckinInfoResult:
+    """Structured check-in status, streak days, weekly record, and rule hints."""
+
+    streak_days: Optional[int] = None
+    today_checked_in: Optional[bool] = None
+    today_score: Optional[int] = None
+    week_detail: List[int] = field(default_factory=list)
+    week_bonus_detail: List[int] = field(default_factory=list)
+    rules: List[str] = field(default_factory=list)
+
+    @classmethod
+    def from_api(cls, entity: Any) -> "CheckinInfoResult":
+        if not isinstance(entity, dict):
+            return cls()
+
+        streak_days: Optional[int] = None
+        for key in (
+            "continueCheckInDays",
+            "continuousCheckinDays",
+            "continueCheckinDays",
+            "continuousCheckinCount",
+            "continuousDays",
+            "checkinDays",
+            "serialCheckinDays",
+            "consecutiveDays",
+            "continueDays",
+            "keepDays",
+            "checkinCount",
+        ):
+            val = entity.get(key)
+            if isinstance(val, int) and not isinstance(val, bool) and val >= 0:
+                streak_days = val
+                break
+            if isinstance(val, str) and val.strip().isdigit():
+                streak_days = int(val.strip())
+                break
+
+        if streak_days is None:
+            for key in ("title", "checkinTitle", "subTitle", "desc", "text"):
+                val = entity.get(key)
+                if isinstance(val, str):
+                    match = _STREAK_TEXT_RE.search(val)
+                    if match:
+                        streak_days = int(match.group(1))
+                        break
+
+        raw_week = entity.get("checkin7DaysDetail")
+        week_detail = [int(x) for x in raw_week] if isinstance(raw_week, list) else []
+        raw_bonus = entity.get("continueCheckin7DaysDetail")
+        week_bonus_detail = [int(x) for x in raw_bonus] if isinstance(raw_bonus, list) else []
+
+        today_checked_in: Optional[bool] = None
+        today_score: Optional[int] = None
+        for key in ("isCheckin", "hasCheckin", "todayCheckin", "checkedIn", "isCheckedIn", "checkin"):
+            val = entity.get(key)
+            if isinstance(val, bool):
+                today_checked_in = val
+                break
+            if isinstance(val, int) and val in (0, 1):
+                today_checked_in = bool(val)
+                break
+
+        # Derive today's status & earned score from `checkin7DaysDetail` (Mon..Sun; -1 = future)
+        if week_detail:
+            past_or_today = [v for v in week_detail if v != -1]
+            if past_or_today:
+                today_val = past_or_today[-1]
+                if today_checked_in is None:
+                    today_checked_in = today_val > 0
+                if today_val > 0:
+                    today_score = today_val
+
+        raw_list = entity.get("checkinInfoList") or []
+        rules: List[str] = []
+        for item in raw_list:
+            text = str(item or "").strip()
+            if not text:
+                continue
+            if streak_days is None:
+                match = _STREAK_TEXT_RE.search(text)
+                if match:
+                    streak_days = int(match.group(1))
+                    continue
+            rules.append(text)
+
+        return cls(
+            streak_days=streak_days,
+            today_checked_in=today_checked_in,
+            today_score=today_score,
+            week_detail=week_detail,
+            week_bonus_detail=week_bonus_detail,
+            rules=rules,
+        )
+
+
 @dataclass
 class TaskExecutionRecord:
     """Execution outcome of a single task."""
@@ -156,7 +256,7 @@ class AccountRunSummary:
     display_name: str
     login_ok: bool = False
     login_message: str = ""
-    checkin_notice: str = ""
+    checkin_info: CheckinInfoResult = field(default_factory=CheckinInfoResult)
     level_title: str = "未知"
     growth_points: int = 0
     tasks: List[TaskExecutionRecord] = field(default_factory=list)

@@ -104,7 +104,6 @@ def run_single_account(
         store.update_account_state(index, account.uid, account.cookies)
         summary.display_name = account.display_name
 
-        summary.checkin_notice = auth.fetch_checkin_info()
         task_runner = BaseTask(account, session=session)
         daily_tasks = task_runner.check_daily_tasks()
         if not daily_tasks:
@@ -155,8 +154,15 @@ def run_single_account(
             account.cookies.pop("miui_vip_a_serviceToken", None)
             continue
 
+        summary.checkin_info = auth.fetch_checkin_info()
+        if summary.checkin_info.today_checked_in is None:
+            for rec in summary.tasks:
+                if rec.name == CheckIn.NAME:
+                    summary.checkin_info.today_checked_in = rec.status in ("success", "already_done")
+                    break
+
         user_info = task_runner.fetch_user_info()
-        summary.level_title = user_info.title
+        summary.level_title = task_runner.level_display or user_info.title
         summary.growth_points = user_info.point
         logger.info(
             "[%s] 当前等级: %s | 成长值: %d",
@@ -167,6 +173,41 @@ def run_single_account(
         return summary
 
     return summary
+
+
+WEEKDAY_LABELS = ("周一", "周二", "周三", "周四", "周五", "周六", "周日")
+
+
+def _format_checkin_status_parts(item: AccountRunSummary, markdown: bool = False) -> str:
+    info = item.checkin_info
+    parts: List[str] = []
+    if info.today_checked_in is True:
+        score_suffix = f"（+{info.today_score}）" if info.today_score else ""
+        parts.append((f"✅ 今日已签到{score_suffix}") if markdown else f"今日已签到{score_suffix}")
+    elif info.today_checked_in is False:
+        parts.append("⬜ 今日未签到" if markdown else "今日未签到")
+
+    if info.streak_days is not None:
+        if markdown:
+            parts.append(f"已连续签到 **{info.streak_days}** 天")
+        else:
+            parts.append(f"已连续签到 {info.streak_days} 天")
+
+    return " · ".join(parts)
+
+
+def _format_week_calendar(week_detail: List[int], markdown: bool = False) -> str:
+    if len(week_detail) != 7:
+        return ""
+    cells: List[str] = []
+    for day, val in zip(WEEKDAY_LABELS, week_detail):
+        if val > 0:
+            cells.append(f"{day} ✅(+{val})" if markdown else f"{day}[+{val}]")
+        elif val == 0:
+            cells.append(f"{day} ⬜" if markdown else f"{day}[漏]")
+        else:
+            cells.append(f"{day} ➖" if markdown else f"{day}[-]")
+    return " · ".join(cells)
 
 
 def format_plain_report(summaries: List[AccountRunSummary]) -> str:
@@ -186,8 +227,12 @@ def format_plain_report(summaries: List[AccountRunSummary]) -> str:
         lines.append(f"登录状态: {login_tag} ({item.login_message})")
         if item.login_ok:
             lines.append(f"社区等级: {item.level_title} | 成长值: {item.growth_points}")
-            if item.checkin_notice:
-                lines.append(f"签到公告: {item.checkin_notice}")
+            checkin_status = _format_checkin_status_parts(item, markdown=False)
+            if checkin_status:
+                lines.append(f"签到状态: {checkin_status}")
+            week_line = _format_week_calendar(item.checkin_info.week_detail, markdown=False)
+            if week_line:
+                lines.append(f"本周签到: {week_line}")
             for rec in item.tasks:
                 if rec.status == "skipped":
                     continue
@@ -222,21 +267,32 @@ def format_markdown_summary(summaries: List[AccountRunSummary]) -> str:
     for item in summaries:
         login_badge = "✅" if item.login_ok else "❌"
         lines.append(f"### 账号 `{item.display_name}`")
-        lines.append(
-            f"- **登录**: {login_badge} {item.login_message}"
-        )
+        lines.append(f"- **登录**: {login_badge} {item.login_message}")
         if item.login_ok:
             lines.append(
                 f"- **等级 / 成长值**: `{item.level_title}` / **{item.growth_points}**"
             )
-            if item.checkin_notice:
-                lines.append(f"- **签到信息**: {item.checkin_notice}")
+            checkin_status = _format_checkin_status_parts(item, markdown=True)
+            if checkin_status:
+                lines.append(f"- **签到状态**: {checkin_status}")
+            week_line = _format_week_calendar(item.checkin_info.week_detail, markdown=True)
+            if week_line:
+                lines.append(f"- **本周签到**: {week_line}")
             lines.append("")
             lines.append("| 任务 | 状态 | 结果 |")
             lines.append("| --- | --- | --- |")
             for rec in item.tasks:
                 badge = status_badge.get(rec.status, rec.status)
                 lines.append(f"| {rec.name} | {badge} | {rec.detail} |")
+            if item.checkin_info.rules:
+                lines.append("")
+                lines.append("<details>")
+                lines.append("<summary>签到规则说明</summary>")
+                lines.append("")
+                for rule in item.checkin_info.rules:
+                    lines.append(f"- {rule}")
+                lines.append("")
+                lines.append("</details>")
         if item.errors:
             lines.append("")
             lines.append("**异常详情:**")
