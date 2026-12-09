@@ -38,7 +38,7 @@
 
 ## 核心特性
 
-- **100% GitHub Actions 原生运行**：所有账号、验证码 Key、推送配置均通过 GitHub Repository Secrets 注入，仓库内不保存任何明文敏感信息，无需服务器、无需青龙面板。
+- **100% GitHub Actions 原生运行**：所有账号、验证码 Key、推送配置均通过 GitHub Secrets 填写，仓库文件里不保存任何密码或 Cookie，无需服务器、无需青龙面板。
 - **AES-256-GCM 加密缓存持久化**：利用 `actions/cache` 持久化刷新后的社区 Cookie 与 `passToken`，本地加密后写入缓存并自动每 4 天保活，避免 GitHub Actions 7 天缓存淘汰，也避免公开仓库泄露 Cookie。
 - **纯云端扫码登录工作流**：内置 `MIUI Account QR Login` 手动工作流，解决 GitHub Actions 海外 IP 密码登录易触发短信风控的问题——手机扫码即可将 `passToken` 自动加密存入缓存，全程无需本地跑 Python。
 - **自动人机验证**：支持 [2Captcha](https://2captcha.com/) 极验自动打码（自动上报成功/失败以降低费用），并兼容自定义第三方 Geetest 打码接口。
@@ -66,9 +66,10 @@
 
 ## 快速开始（3 分钟部署）
 
-### 第 1 步：Fork 或克隆仓库
+### 第 1 步：导入或 Fork 仓库
 
-点击右上角 Fork [ZGxudQ/miui-forum-auto-tasks](https://github.com/ZGxudQ/miui-forum-auto-tasks)，或将其导入为你自己的**私有仓库（Private Repository，强烈推荐）**。
+- **推荐导入为私有仓库**：打开 [GitHub Import](https://github.com/new/import)，填入 `https://github.com/ZGxudQ/miui-forum-auto-tasks`，选择 **Private（私有）** 导入（GitHub 不允许把公开 Fork 改成私有）。
+- **直接公开 Fork**：也可以直接 Fork 本仓库，只需注意**所有账号信息都填在仓库的 Secrets 里**（千万不要直接写进代码或 `.yml` 文件），并设置一个自己的加密密码 `STATE_ENCRYPTION_KEY`。
 
 ### 第 2 步：配置 GitHub Secrets
 
@@ -76,7 +77,7 @@
 
 #### 方式 A：最简云端扫码登录（推荐，避开异地密码风控）
 
-1. 添加一个高熵随机字符串作为 `STATE_ENCRYPTION_KEY`（用于加密缓存中的 Cookie / `passToken`）。
+1. 添加 `STATE_ENCRYPTION_KEY`，值随便填一串只有你自己知道的复杂密码（用来给缓存里的登录信息加密）。
 2. （可选）添加 `TWO_CAPTCHA_API_KEY`（用于过签到极验人机验证）和任意推送 Secret（如 `BARK_PUSH` / `TG_BOT_TOKEN` + `TG_USER_ID`）。
 3. 进入仓库 `Actions -> MIUI Account QR Login -> Run workflow`：
    - 如果配置了推送，手机会直接收到二维码图片链接；也可在 Actions 日志中点击二维码链接或直接扫描终端二维码。
@@ -92,7 +93,7 @@
 | `MIUI_PASSWORD` | 可选 | 密码明文或 32 位大写 MD5（未填 `MIUI_PASS_TOKEN` 时使用） |
 | `MIUI_COOKIES` | 可选 | 社区完整 Cookie 字符串或 JSON |
 | `MIUI_TASKS` | 可选 | 逗号分隔的启用任务，默认 `CheckIn,BrowsePost,BrowseUserPage,WxSign`；填 `all` 开启全部 |
-| `STATE_ENCRYPTION_KEY` | 推荐 | 缓存加密密钥（留空时自动从现有 Secrets 派生） |
+| `STATE_ENCRYPTION_KEY` | 推荐 | 给缓存加密用的自定义密码（随便填一串复杂密码；若配了密码或 `passToken` 也可留空） |
 
 #### 方式 C：多账号配置（`MIUI_ACCOUNTS`）
 

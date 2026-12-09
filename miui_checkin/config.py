@@ -310,6 +310,22 @@ class AppConfig:
         mask_secret(self.preference.two_captcha_api_key)
         for account in self.accounts:
             account.mask_all_secrets()
+        for key, val in (self.onepush.params or {}).items():
+            if isinstance(val, str) and any(
+                s in key.lower() for s in ("token", "key", "secret", "pass", "hook", "url")
+            ):
+                mask_secret(val)
+        for mapping in (
+            self.preference.geetest_params,
+            self.preference.geetest_data,
+            self.preference.get_geetest_params,
+            self.preference.get_geetest_data,
+        ):
+            for key, val in (mapping or {}).items():
+                if isinstance(val, str) and any(
+                    s in key.lower() for s in ("token", "key", "secret", "pass", "auth")
+                ):
+                    mask_secret(val)
 
 
 def _parse_default_tasks_env() -> Optional[List[str]]:

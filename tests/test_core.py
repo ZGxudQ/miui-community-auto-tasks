@@ -34,8 +34,14 @@ from miui_checkin.models import (
     UserInfoResult,
 )
 from miui_checkin.notify import dispatch_notifications
-from miui_checkin.runner import format_markdown_summary, format_plain_report, run_checkin
-from miui_checkin.state import EncryptedStateStore
+from miui_checkin.runner import (
+    format_markdown_summary,
+    format_plain_report,
+    run_checkin,
+    run_qr_generate,
+    run_qr_login,
+)
+from miui_checkin.state import EncryptedStateStore, WeakEncryptionKeyError
 from miui_checkin.tasks import (
     BaseTask,
     BoardFollow,
@@ -163,6 +169,64 @@ class TestEncryptedStateStore(unittest.TestCase):
             # Fail gracefully with wrong key
             store3 = EncryptedStateStore(state_path, explicit_key="wrong-key")
             self.assertFalse(store3.load())
+
+    def test_refuses_weak_key_in_github_actions(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            state_path = Path(tmpdir) / "state.enc"
+            env = {
+                "GITHUB_ACTIONS": "true",
+                "GITHUB_REPOSITORY": "Alice/miui-forum-auto-tasks",
+                "MIUI_STATE_FILE": str(state_path),
+            }
+            with patch.dict(os.environ, env, clear=True):
+                store = EncryptedStateStore(state_path)
+                self.assertFalse(store.is_strong_key)
+                store.update_account_state(0, "123", {"passToken": "secret_pt"})
+                with self.assertRaises(WeakEncryptionKeyError):
+                    store.save()
+                self.assertFalse(state_path.exists())
+
+                # QR login must abort before starting when no strong key is configured in Actions
+                self.assertEqual(run_qr_login(), 1)
+
+    def test_two_job_qr_login_with_encrypted_lp(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            state_path = Path(tmpdir) / "state.enc"
+            summary_file = Path(tmpdir) / "summary.md"
+            gen_output = Path(tmpdir) / "gen_output.txt"
+            poll_output = Path(tmpdir) / "poll_output.txt"
+            env = {
+                "GITHUB_ACTIONS": "true",
+                "STATE_ENCRYPTION_KEY": "strong-secret-key",
+                "MIUI_STATE_FILE": str(state_path),
+                "GITHUB_STEP_SUMMARY": str(summary_file),
+                "GITHUB_OUTPUT": str(gen_output),
+            }
+            with patch.dict(os.environ, env, clear=True):
+                with patch.object(
+                    XiaomiAuth,
+                    "start_qr_login",
+                    return_value=("https://account.xiaomi.com/pass/qr/login?ticket=1", "https://lp/login", "https://lp/poll_secret"),
+                ):
+                    self.assertEqual(run_qr_generate(), 0)
+                gen_text = gen_output.read_text(encoding="utf-8").strip()
+                self.assertTrue(gen_text.startswith("encrypted_lp="))
+                enc_lp = gen_text.split("=", 1)[1]
+                self.assertNotIn("poll_secret", enc_lp)
+                self.assertIn('<img src="https://account.xiaomi.com/pass/qr/login?ticket=1"', summary_file.read_text(encoding="utf-8"))
+
+            env2 = {**env, "GITHUB_OUTPUT": str(poll_output)}
+            with patch.dict(os.environ, env2, clear=True):
+                with patch.object(
+                    XiaomiAuth,
+                    "wait_for_qr_login",
+                    return_value=("987654321", {"passToken": "pt_qr", "miui_vip_a_ph": "ph_qr"}),
+                ) as mock_wait:
+                    self.assertEqual(run_qr_login(encrypted_lp=enc_lp), 0)
+                    mock_wait.assert_called_once_with("https://lp/poll_secret", timeout_seconds=180)
+                self.assertTrue(state_path.is_file())
+                self.assertIn("state_updated=true", poll_output.read_text(encoding="utf-8"))
+                self.assertIn("987***321", summary_file.read_text(encoding="utf-8"))
 
 
 class TestTasksAndRunner(unittest.TestCase):
@@ -310,6 +374,21 @@ class TestCryptoAuthAndNotify(unittest.TestCase):
             cookies = auth.get_cookies_by_passtk("123456", "pt_ok")
             self.assertEqual(cookies["miui_vip_a_serviceToken"], "st_new")
             self.assertEqual(cookies["miui_vip_a_ph"], "ph_new")
+
+    def test_password_login_debug_logs_never_leak_tokens(self):
+        acc = AccountConfig(uid="123456", password="plain_password")
+        mock_session = MagicMock()
+        mock_session.post.return_value = FakeResponse(
+            text='&&&START&&&{"code": 0, "userId": 123456, "passToken": "SUPER_SECRET_PT", "ssecurity": "SUPER_SECRET_SSEC"}'
+        )
+        auth = XiaomiAuth(acc, session=mock_session)
+        with patch.object(auth, "get_cookies_by_passtk", return_value={"miui_vip_a_ph": "ph1"}):
+            with self.assertLogs("miui_checkin", level="DEBUG") as cm:
+                ok, _ = auth._login_with_password()
+        self.assertTrue(ok)
+        joined_logs = "\n".join(cm.output)
+        self.assertNotIn("SUPER_SECRET_PT", joined_logs)
+        self.assertNotIn("SUPER_SECRET_SSEC", joined_logs)
 
     def test_notifications_dispatch(self):
         env = {"TG_BOT_TOKEN": "123:abc", "TG_USER_ID": "999", "BARK_PUSH": "bark_key_1"}

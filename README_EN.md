@@ -38,7 +38,7 @@
 
 ## Features
 
-- **100% GitHub Actions Native**: All account credentials, captcha API keys, and notification settings are injected via GitHub Repository Secrets — no plaintext secrets in the repository, no server, and no Qinglong panel required.
+- **100% GitHub Actions Native**: All account credentials, captcha API keys, and notification settings are stored in GitHub Secrets — no passwords or cookies in repo files, no server, and no Qinglong panel needed.
 - **AES-256-GCM Encrypted Cookie Cache**: Persists refreshed community cookies and `passToken` via `actions/cache` with local AES-256-GCM encryption and automatic 4-day keep-alive renewal to prevent GitHub Actions' 7-day unused cache eviction and protect cookies even in public repositories.
 - **Cloud-Only QR Login Workflow**: Includes a manual `MIUI Account QR Login` workflow to bypass Xiaomi's SMS/risk-control checks commonly triggered by password logins from overseas GitHub Actions IPs — simply scan the QR link on your phone to store `passToken` in encrypted cache without ever running Python locally.
 - **Automatic Geetest Captcha Solving**: Supports [2Captcha](https://2captcha.com/) (automatically reporting solve success/failure to reduce cost) as well as custom third-party Geetest solver HTTP APIs.
@@ -66,9 +66,10 @@
 
 ## Quick Start (3-Minute Setup)
 
-### Step 1: Fork or Import the Repository
+### Step 1: Import or Fork the Repository
 
-Fork [ZGxudQ/miui-forum-auto-tasks](https://github.com/ZGxudQ/miui-forum-auto-tasks) or import it into your own **Private Repository (strongly recommended)**.
+- **Private Repository (Recommended)**: Open [GitHub Import](https://github.com/new/import), enter `https://github.com/ZGxudQ/miui-forum-auto-tasks`, and choose **Private** (GitHub does not allow changing a public Fork to Private).
+- **Public Fork**: You can also Fork this repo directly — just **put all account info in GitHub Secrets** (never hardcode it in code or `.yml` files) and set a custom encryption password in `STATE_ENCRYPTION_KEY`.
 
 ### Step 2: Configure GitHub Secrets
 
@@ -76,7 +77,7 @@ Go to `Settings -> Secrets and variables -> Actions -> New repository secret` an
 
 #### Option A: Cloud QR Login (Recommended — Avoids Overseas Password Risk Control)
 
-1. Add a strong random passphrase as `STATE_ENCRYPTION_KEY` (used to encrypt cached cookies and `passToken`).
+1. Add `STATE_ENCRYPTION_KEY` and set it to any random password only you know (used to encrypt saved login cookies).
 2. *(Optional)* Add `TWO_CAPTCHA_API_KEY` (to solve Geetest captcha during daily check-in) and any notification Secret (e.g., `BARK_PUSH` or `TG_BOT_TOKEN` + `TG_USER_ID`).
 3. Go to `Actions -> MIUI Account QR Login -> Run workflow`:
    - If a notification channel is configured, the QR image URL will be pushed directly to your phone; otherwise, open the QR URL or scan the terminal QR code from the workflow logs.
@@ -92,7 +93,7 @@ Go to `Settings -> Secrets and variables -> Actions -> New repository secret` an
 | `MIUI_PASSWORD` | Optional | Plaintext password or 32-char uppercase MD5 hash (used when `MIUI_PASS_TOKEN` is not provided) |
 | `MIUI_COOKIES` | Optional | Full community Cookie header string or JSON object |
 | `MIUI_TASKS` | Optional | Comma-separated list of enabled tasks; defaults to `CheckIn,BrowsePost,BrowseUserPage,WxSign` (`all` enables every task) |
-| `STATE_ENCRYPTION_KEY` | Recommended | Encryption key for cached cookies (auto-derived from existing Secrets if omitted) |
+| `STATE_ENCRYPTION_KEY` | Recommended | Custom password used to encrypt cached cookies (can be left empty if password or `passToken` is already set) |
 
 #### Option C: Multi-Account Configuration (`MIUI_ACCOUNTS`)
 

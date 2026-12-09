@@ -174,9 +174,18 @@ class XiaomiAuth:
                 cookies={"deviceId": "S13aukyf5y2jecCG"},
                 timeout=25,
             )
-            logger.debug("密码登录返回: %s", resp.text)
             parsed = json.loads(strip_xiaomi_prefix(resp.text))
+            # Mask sensitive fields BEFORE any logging so debug logs can never leak tokens
+            mask_secret(parsed.get("passToken"))
+            mask_secret(parsed.get("ssecurity"))
+            mask_secret(parsed.get("location"))
             api_data = LoginResultHandler(parsed)
+            logger.debug(
+                "密码登录响应摘要: status=%s, desc=%s, need_captcha=%s",
+                api_data.status,
+                api_data.message,
+                api_data.need_captcha,
+            )
 
             if api_data.success:
                 mask_secret(api_data.pass_token)
@@ -314,6 +323,8 @@ class XiaomiAuth:
             try:
                 resp = requests.get(lp_url, headers=DESKTOP_HEADERS, timeout=remaining)
                 parsed = json.loads(strip_xiaomi_prefix(resp.text))
+                mask_secret(parsed.get("passToken"))
+                mask_secret(parsed.get("ssecurity"))
                 pass_token = parsed.get("passToken")
                 user_id = parsed.get("userId")
                 if pass_token and user_id:
