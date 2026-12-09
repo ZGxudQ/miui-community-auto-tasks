@@ -6,6 +6,51 @@ on:
     - cron: "17 0 * * *"
   workflow_dispatch:
     inputs:
+      CheckIn:
+        description: "每日签到（可能触发人机验证）"
+        required: false
+        type: boolean
+        default: true
+      BrowsePost:
+        description: "浏览帖子超过 10 秒"
+        required: false
+        type: boolean
+        default: true
+      BrowseUserPage:
+        description: "浏览个人主页 10 秒"
+        required: false
+        type: boolean
+        default: true
+      WxSign:
+        description: "微信小程序签到"
+        required: false
+        type: boolean
+        default: true
+      BrowseVideoPost:
+        description: "浏览视频超过 5 分钟"
+        required: false
+        type: boolean
+        default: false
+      BrowseSpecialPage:
+        description: "浏览指定专题页"
+        required: false
+        type: boolean
+        default: false
+      ThumbUp:
+        description: "点赞他人帖子"
+        required: false
+        type: boolean
+        default: false
+      BoardFollow:
+        description: "加入/退出小米圈子"
+        required: false
+        type: boolean
+        default: false
+      CarrotPull:
+        description: "参与拔萝卜"
+        required: false
+        type: boolean
+        default: false
       skip_delay:
         description: "跳过随机延迟（立即执行）"
         required: false
@@ -117,10 +162,25 @@ jobs:
             ARGS="$ARGS --debug"
           fi
           DELAY="300"
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.event.inputs.skip_delay }}" != "false" ]; then
-            DELAY="0"
+          TASKS_ARG=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "${{ github.event.inputs.skip_delay }}" != "false" ]; then
+              DELAY="0"
+            fi
+            SELECTED=""
+            [ "${{ inputs.CheckIn }}" = "true" ] && SELECTED="${SELECTED},CheckIn"
+            [ "${{ inputs.BrowsePost }}" = "true" ] && SELECTED="${SELECTED},BrowsePost"
+            [ "${{ inputs.BrowseUserPage }}" = "true" ] && SELECTED="${SELECTED},BrowseUserPage"
+            [ "${{ inputs.WxSign }}" = "true" ] && SELECTED="${SELECTED},WxSign"
+            [ "${{ inputs.BrowseVideoPost }}" = "true" ] && SELECTED="${SELECTED},BrowseVideoPost"
+            [ "${{ inputs.BrowseSpecialPage }}" = "true" ] && SELECTED="${SELECTED},BrowseSpecialPage"
+            [ "${{ inputs.ThumbUp }}" = "true" ] && SELECTED="${SELECTED},ThumbUp"
+            [ "${{ inputs.BoardFollow }}" = "true" ] && SELECTED="${SELECTED},BoardFollow"
+            [ "${{ inputs.CarrotPull }}" = "true" ] && SELECTED="${SELECTED},CarrotPull"
+            SELECTED="${SELECTED#,}"
+            TASKS_ARG="--tasks ${SELECTED:-none}"
           fi
-          python main.py $ARGS checkin --max-delay "$DELAY"
+          python main.py $ARGS checkin --max-delay "$DELAY" $TASKS_ARG
 
       - name: Save encrypted cookie cache
         if: always() && steps.checkin.outputs.state_updated == 'true'

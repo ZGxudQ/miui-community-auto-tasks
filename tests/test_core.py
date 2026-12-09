@@ -322,6 +322,15 @@ class TestTasksAndRunner(unittest.TestCase):
             self.assertIn("浏览帖子超过10秒", summary_md)
             self.assertIn(WxSign.NAME, summary_md)
 
+            # Verify --tasks override disables CheckIn when unselected
+            with patch.dict(os.environ, env, clear=True):
+                with patch("requests.Session.get", side_effect=fake_get), \
+                     patch("requests.Session.post", side_effect=fake_post), \
+                     patch("miui_checkin.runner.get_checkin_token") as mock_token:
+                    exit_code2 = run_checkin(tasks_override="BrowsePost,WxSign")
+                    self.assertEqual(exit_code2, 0)
+                    mock_token.assert_not_called()
+
 
 class TestCryptoAuthAndNotify(unittest.TestCase):
     def test_aes_rsa_and_multipart_encoding(self):

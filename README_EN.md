@@ -38,8 +38,8 @@
 
 ## Features
 
-- **100% GitHub Actions Native**: All account credentials, captcha API keys, and notification settings are stored in GitHub Secrets — no passwords or cookies in repo files, no server, and no Qinglong panel needed.
-- **AES-256-GCM Encrypted Cookie Cache**: Persists refreshed community cookies and `passToken` via `actions/cache` with local AES-256-GCM encryption and automatic 4-day keep-alive renewal to prevent GitHub Actions' 7-day unused cache eviction and protect cookies even in public repositories.
+- **100% GitHub Actions Native**: All account credentials, captcha API keys, and notification settings are configured via GitHub Secrets — no passwords or cookies in repo files, no server, and no Qinglong panel needed.
+- **AES-256-GCM Encrypted Cookie Cache**: Persists refreshed community cookies and `passToken` via `actions/cache`, encrypted locally with automatic 4-day keep-alive renewal.
 - **Cloud-Only QR Login Workflow**: Includes a manual `MIUI Account QR Login` workflow to bypass Xiaomi's SMS/risk-control checks commonly triggered by password logins from overseas GitHub Actions IPs — simply scan the QR link on your phone to store `passToken` in encrypted cache without ever running Python locally.
 - **Automatic Geetest Captcha Solving**: Supports [2Captcha](https://2captcha.com/) (automatically reporting solve success/failure to reduce cost) as well as custom third-party Geetest solver HTTP APIs.
 - **Multi-Channel Notifications & Job Summary**: Built-in support for Telegram, Bark, ServerChan, PushPlus, DingTalk, Feishu, WeCom Bot, Ntfy, Gotify, PushDeer, SMTP Email, Custom Webhook, and OnePush, plus a Markdown report table rendered in `$GITHUB_STEP_SUMMARY` on every run.

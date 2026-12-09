@@ -38,8 +38,8 @@
 
 ## 核心特性
 
-- **100% GitHub Actions 原生运行**：所有账号、验证码 Key、推送配置均通过 GitHub Secrets 填写，仓库文件里不保存任何密码或 Cookie，无需服务器、无需青龙面板。
-- **AES-256-GCM 加密缓存持久化**：利用 `actions/cache` 持久化刷新后的社区 Cookie 与 `passToken`，本地加密后写入缓存并自动每 4 天保活，避免 GitHub Actions 7 天缓存淘汰，也避免公开仓库泄露 Cookie。
+- **100% GitHub Actions 原生运行**：所有账号、验证码 Key、推送配置均通过 GitHub Secrets 配置，仓库文件内不保存任何密码或 Cookie，无需服务器、无需青龙面板。
+- **AES-256-GCM 加密缓存持久化**：利用 `actions/cache` 持久化刷新后的社区 Cookie 与 `passToken`，本地加密后写入缓存并自动每 4 天保活。
 - **纯云端扫码登录工作流**：内置 `MIUI Account QR Login` 手动工作流，解决 GitHub Actions 海外 IP 密码登录易触发短信风控的问题——手机扫码即可将 `passToken` 自动加密存入缓存，全程无需本地跑 Python。
 - **自动人机验证**：支持 [2Captcha](https://2captcha.com/) 极验自动打码（自动上报成功/失败以降低费用），并兼容自定义第三方 Geetest 打码接口。
 - **多渠道消息推送 + Job Summary 报表**：内置 Telegram、Bark、Server酱、PushPlus、钉钉、飞书、企业微信、Ntfy、Gotify、PushDeer、SMTP 邮件、自定义 Webhook 及 OnePush，同时在每次 Actions 运行页生成 Markdown 签到表格。

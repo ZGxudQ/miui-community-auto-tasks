@@ -47,6 +47,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=int(os.getenv("MIUI_MAX_DELAY", "0") or "0"),
         help="随机延迟最大秒数（定时触发时可设置如 300 避免整点并发）",
     )
+    checkin_parser.add_argument(
+        "--tasks",
+        type=str,
+        default=None,
+        help="覆盖本次要执行的任务列表（逗号分隔，如 BrowsePost,WxSign；填 none 表示不执行任务）",
+    )
 
     qr_parser = subparsers.add_parser("qr-login", help="通过扫码获取 passToken 并加密存入缓存")
     qr_parser.add_argument(
@@ -98,7 +104,12 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     max_delay = getattr(args, "max_delay", int(os.getenv("MIUI_MAX_DELAY", "0") or "0"))
-    return run_checkin(config_path=args.config, max_delay_seconds=max_delay)
+    tasks_override = getattr(args, "tasks", None)
+    return run_checkin(
+        config_path=args.config,
+        max_delay_seconds=max_delay,
+        tasks_override=tasks_override,
+    )
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ from typing import List, Optional
 import requests
 
 from .auth import XiaomiAuth, render_ascii_qrcode
-from .config import AccountConfig, AppConfig, load_config, mask_uid
+from .config import TASK_FLAG_NAMES, AccountConfig, AppConfig, load_config, mask_uid
 from .crypto_utils import get_checkin_token
 from .models import AccountRunSummary, TaskExecutionRecord
 from .notify import dispatch_notifications
@@ -247,9 +247,23 @@ def format_markdown_summary(summaries: List[AccountRunSummary]) -> str:
     return "\n".join(lines)
 
 
+def _apply_tasks_override(accounts: List[AccountConfig], tasks_override: str) -> None:
+    raw = tasks_override.strip()
+    if raw.lower() == "none" or raw == "":
+        selected = set()
+    elif raw.lower() == "all":
+        selected = set(TASK_FLAG_NAMES)
+    else:
+        selected = {item.strip() for item in raw.split(",") if item.strip()}
+    for account in accounts:
+        for flag in TASK_FLAG_NAMES:
+            setattr(account, flag, flag in selected)
+
+
 def run_checkin(
     config_path: Optional[Path] = None,
     max_delay_seconds: int = 0,
+    tasks_override: Optional[str] = None,
 ) -> int:
     """Run check-in across all configured accounts. Returns process exit code."""
     if max_delay_seconds > 0:
@@ -266,8 +280,19 @@ def run_checkin(
         cached = store.get_account_state(0, "")
         if cached.get("cookies"):
             logger.info("未配置账号 Secret，自动使用加密缓存中的扫码登录账号")
+            env_tasks_raw = os.getenv("MIUI_TASKS", "").strip()
+            env_tasks = None
+            if env_tasks_raw:
+                env_tasks = (
+                    list(TASK_FLAG_NAMES)
+                    if env_tasks_raw.lower() == "all"
+                    else [item.strip() for item in env_tasks_raw.split(",") if item.strip()]
+                )
             config.accounts.append(
-                AccountConfig(uid=str(cached.get("uid") or ""), cookies=cached["cookies"])
+                AccountConfig.from_dict(
+                    {"uid": str(cached.get("uid") or ""), "cookies": cached["cookies"]},
+                    default_tasks=env_tasks,
+                )
             )
         else:
             msg = (
@@ -277,6 +302,10 @@ def run_checkin(
             logger.error(msg)
             write_github_step_summary(f"## 小米社区自动签到失败\n\n> {msg}")
             return 1
+
+    if tasks_override is not None:
+        _apply_tasks_override(config.accounts, tasks_override)
+        logger.info("本次运行已手动指定任务: %s", tasks_override)
 
     summaries: List[AccountRunSummary] = []
     for idx, account in enumerate(config.accounts):
