@@ -52,7 +52,7 @@
 | `CheckIn` | 每日签到（需风控 Token，可能触发极验） | 是 |
 | `BrowsePost` | 浏览帖子超过10秒 | 是 |
 | `BrowseUserPage` | 浏览个人主页10s | 是 |
-| `WxSign` | 小米社区微信小程序签到获额外成长值 | 是 |
+| `WxSign` | 小米社区微信小程序签到获成长值 | 是 |
 | `BrowseVideoPost` | 浏览指定页面的多个视频超过5分钟 | 否 |
 | `BrowseSpecialPage` | 浏览指定专题页 | 否 |
 | `ThumbUp` | 点赞他人帖子 | 否 |

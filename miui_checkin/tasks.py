@@ -32,7 +32,6 @@ class BaseTask:
     """Base handler for Xiaomi Community daily tasks."""
 
     NAME: str = ""
-    ALIASES: Tuple[str, ...] = ()
     CONFIG_KEY: str = ""
     PARAMS: Dict[str, Any] = {}
     DATA: Dict[str, Any] = {}
@@ -147,8 +146,7 @@ class BaseTask:
                         tasks_result.append(DailyTaskItem(name=name, completed=completed, desc=desc))
                         seen_names.add(name)
 
-                wx_names = {WxSign.NAME, *WxSign.ALIASES}
-                if not (seen_names & wx_names):
+                if WxSign.NAME not in seen_names:
                     tasks_result.append(
                         DailyTaskItem(name=WxSign.NAME, completed=False, desc=WxSign.NAME)
                     )
@@ -386,7 +384,6 @@ class CarrotPull(BaseTask):
 
 class WxSign(BaseTask):
     NAME = "小米社区微信小程序签到获成长值"
-    ALIASES = ("小米社区微信小程序签到获额外成长值",)
     CONFIG_KEY = "WxSign"
     PARAMS = {"miui_vip_a_ph": "{miui_vip_a_ph}"}
     DATA = {"action": "WECHAT_CHECKIN_TASK"}
@@ -406,5 +403,3 @@ for _task_cls in (
     WxSign,
 ):
     BaseTask.AVAILABLE_TASKS[_task_cls.NAME] = _task_cls
-    for _alias in _task_cls.ALIASES:
-        BaseTask.AVAILABLE_TASKS[_alias] = _task_cls
