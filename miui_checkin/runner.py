@@ -233,6 +233,8 @@ def format_plain_report(summaries: List[AccountRunSummary]) -> str:
             week_line = _format_week_calendar(item.checkin_info.week_detail, markdown=False)
             if week_line:
                 lines.append(f"本周签到: {week_line}")
+            if item.checkin_info.rules:
+                lines.append(f"签到公告: {' / '.join(item.checkin_info.rules)}")
             for rec in item.tasks:
                 if rec.status == "skipped":
                     continue
@@ -278,21 +280,14 @@ def format_markdown_summary(summaries: List[AccountRunSummary]) -> str:
             week_line = _format_week_calendar(item.checkin_info.week_detail, markdown=True)
             if week_line:
                 lines.append(f"- **本周签到**: {week_line}")
+            if item.checkin_info.rules:
+                lines.append(f"- **签到信息**: {' / '.join(item.checkin_info.rules)}")
             lines.append("")
             lines.append("| 任务 | 状态 | 结果 |")
             lines.append("| --- | --- | --- |")
             for rec in item.tasks:
                 badge = status_badge.get(rec.status, rec.status)
                 lines.append(f"| {rec.name} | {badge} | {rec.detail} |")
-            if item.checkin_info.rules:
-                lines.append("")
-                lines.append("<details>")
-                lines.append("<summary>签到规则说明</summary>")
-                lines.append("")
-                for rule in item.checkin_info.rules:
-                    lines.append(f"- {rule}")
-                lines.append("")
-                lines.append("</details>")
         if item.errors:
             lines.append("")
             lines.append("**异常详情:**")
