@@ -45,7 +45,7 @@ def derive_encryption_key(explicit_key: Optional[str] = None) -> tuple[bytes, bo
         os.getenv("MIUI_COOKIES"),
     ]
     non_empty = [c.strip() for c in candidates if c and c.strip()]
-    repo_salt = os.getenv("GITHUB_REPOSITORY", "local-miui-forum")
+    repo_salt = os.getenv("GITHUB_REPOSITORY", "local-miui-community")
 
     if non_empty:
         material = f"miui-checkin-v1|{repo_salt}|" + "|".join(non_empty)

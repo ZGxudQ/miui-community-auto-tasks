@@ -1,6 +1,6 @@
 <div align="center">
 
-<h1>miui-forum-auto-tasks</h1>
+<h1>miui-community-auto-tasks</h1>
 
 <p>完全依赖 GitHub Actions 运行的小米社区（MIUI / HyperOS 社区）自动签到与每日任务脚本。</p>
 
@@ -9,16 +9,16 @@
 </p>
 
 <p>
-  <a href="https://github.com/ZGxudQ/miui-forum-auto-tasks/actions">
+  <a href="https://github.com/ZGxudQ/miui-community-auto-tasks/actions">
     <img src="https://img.shields.io/badge/GitHub%20Actions-Python%203.12+-2088FF?style=flat-square&logo=githubactions&logoColor=white" alt="GitHub Actions" />
   </a>
-  <a href="https://github.com/ZGxudQ/miui-forum-auto-tasks/stargazers">
-    <img src="https://img.shields.io/github/stars/ZGxudQ/miui-forum-auto-tasks?style=flat-square&logo=github&color=0969da" alt="GitHub Stars" />
+  <a href="https://github.com/ZGxudQ/miui-community-auto-tasks/stargazers">
+    <img src="https://img.shields.io/github/stars/ZGxudQ/miui-community-auto-tasks?style=flat-square&logo=github&color=0969da" alt="GitHub Stars" />
   </a>
-  <a href="https://github.com/ZGxudQ/miui-forum-auto-tasks/network/members">
-    <img src="https://img.shields.io/github/forks/ZGxudQ/miui-forum-auto-tasks?style=flat-square&logo=github&color=0969da" alt="GitHub Forks" />
+  <a href="https://github.com/ZGxudQ/miui-community-auto-tasks/network/members">
+    <img src="https://img.shields.io/github/forks/ZGxudQ/miui-community-auto-tasks?style=flat-square&logo=github&color=0969da" alt="GitHub Forks" />
   </a>
-  <a href="https://github.com/ZGxudQ/miui-forum-auto-tasks/blob/main/LICENSE">
+  <a href="https://github.com/ZGxudQ/miui-community-auto-tasks/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/License-GPL--3.0-2da44e?style=flat-square" alt="GPL-3.0 License" />
   </a>
 </p>
@@ -68,7 +68,7 @@
 
 ### 第 1 步：导入或 Fork 仓库
 
-- **推荐导入为私有仓库**：打开 [GitHub Import](https://github.com/new/import)，填入 `https://github.com/ZGxudQ/miui-forum-auto-tasks`，选择 **Private（私有）** 导入（GitHub 不允许把公开 Fork 改成私有）。
+- **推荐导入为私有仓库**：打开 [GitHub Import](https://github.com/new/import)，填入 `https://github.com/ZGxudQ/miui-community-auto-tasks`，选择 **Private（私有）** 导入（GitHub 不允许把公开 Fork 改成私有）。
 - **直接公开 Fork**：也可以直接 Fork 本仓库，只需注意**所有账号信息都填在仓库的 Secrets 里**（千万不要直接写进代码或 `.yml` 文件），并设置一个自己的加密密码 `STATE_ENCRYPTION_KEY`。
 
 ### 第 2 步：配置 GitHub Secrets
@@ -190,14 +190,14 @@
 
 ## Star History
 
-<a href="https://www.star-history.com/#ZGxudQ/miui-forum-auto-tasks&Date">
+<a href="https://www.star-history.com/#ZGxudQ/miui-community-auto-tasks&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ZGxudQ/miui-forum-auto-tasks&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=ZGxudQ/miui-forum-auto-tasks&type=Date" />
-    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=ZGxudQ/miui-forum-auto-tasks&type=Date" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ZGxudQ/miui-community-auto-tasks&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=ZGxudQ/miui-community-auto-tasks&type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=ZGxudQ/miui-community-auto-tasks&type=Date" />
   </picture>
 </a>
 
 ## 许可证
 
-本项目基于 [GNU General Public License v3.0 (GPL-3.0)](https://github.com/ZGxudQ/miui-forum-auto-tasks/blob/main/LICENSE) 开源。
+本项目基于 [GNU General Public License v3.0 (GPL-3.0)](https://github.com/ZGxudQ/miui-community-auto-tasks/blob/main/LICENSE) 开源。

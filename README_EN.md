@@ -1,6 +1,6 @@
 <div align="center">
 
-<h1>miui-forum-auto-tasks</h1>
+<h1>miui-community-auto-tasks</h1>
 
 <p>Automated Xiaomi Community (MIUI / HyperOS Forum) daily check-in and tasks powered entirely by GitHub Actions.</p>
 
@@ -9,16 +9,16 @@
 </p>
 
 <p>
-  <a href="https://github.com/ZGxudQ/miui-forum-auto-tasks/actions">
+  <a href="https://github.com/ZGxudQ/miui-community-auto-tasks/actions">
     <img src="https://img.shields.io/badge/GitHub%20Actions-Python%203.12+-2088FF?style=flat-square&logo=githubactions&logoColor=white" alt="GitHub Actions" />
   </a>
-  <a href="https://github.com/ZGxudQ/miui-forum-auto-tasks/stargazers">
-    <img src="https://img.shields.io/github/stars/ZGxudQ/miui-forum-auto-tasks?style=flat-square&logo=github&color=0969da" alt="GitHub Stars" />
+  <a href="https://github.com/ZGxudQ/miui-community-auto-tasks/stargazers">
+    <img src="https://img.shields.io/github/stars/ZGxudQ/miui-community-auto-tasks?style=flat-square&logo=github&color=0969da" alt="GitHub Stars" />
   </a>
-  <a href="https://github.com/ZGxudQ/miui-forum-auto-tasks/network/members">
-    <img src="https://img.shields.io/github/forks/ZGxudQ/miui-forum-auto-tasks?style=flat-square&logo=github&color=0969da" alt="GitHub Forks" />
+  <a href="https://github.com/ZGxudQ/miui-community-auto-tasks/network/members">
+    <img src="https://img.shields.io/github/forks/ZGxudQ/miui-community-auto-tasks?style=flat-square&logo=github&color=0969da" alt="GitHub Forks" />
   </a>
-  <a href="https://github.com/ZGxudQ/miui-forum-auto-tasks/blob/main/LICENSE">
+  <a href="https://github.com/ZGxudQ/miui-community-auto-tasks/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/License-GPL--3.0-2da44e?style=flat-square" alt="GPL-3.0 License" />
   </a>
 </p>
@@ -68,7 +68,7 @@
 
 ### Step 1: Import or Fork the Repository
 
-- **Private Repository (Recommended)**: Open [GitHub Import](https://github.com/new/import), enter `https://github.com/ZGxudQ/miui-forum-auto-tasks`, and choose **Private** (GitHub does not allow changing a public Fork to Private).
+- **Private Repository (Recommended)**: Open [GitHub Import](https://github.com/new/import), enter `https://github.com/ZGxudQ/miui-community-auto-tasks`, and choose **Private** (GitHub does not allow changing a public Fork to Private).
 - **Public Fork**: You can also Fork this repo directly — just **put all account info in GitHub Secrets** (never hardcode it in code or `.yml` files) and set a custom encryption password in `STATE_ENCRYPTION_KEY`.
 
 ### Step 2: Configure GitHub Secrets
@@ -190,14 +190,14 @@ Configure any combination of Secrets below to enable push notifications (multipl
 
 ## Star History
 
-<a href="https://www.star-history.com/#ZGxudQ/miui-forum-auto-tasks&Date">
+<a href="https://www.star-history.com/#ZGxudQ/miui-community-auto-tasks&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ZGxudQ/miui-forum-auto-tasks&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=ZGxudQ/miui-forum-auto-tasks&type=Date" />
-    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=ZGxudQ/miui-forum-auto-tasks&type=Date" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ZGxudQ/miui-community-auto-tasks&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=ZGxudQ/miui-community-auto-tasks&type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=ZGxudQ/miui-community-auto-tasks&type=Date" />
   </picture>
 </a>
 
 ## License
 
-This project is licensed under the [GNU General Public License v3.0 (GPL-3.0)](https://github.com/ZGxudQ/miui-forum-auto-tasks/blob/main/LICENSE).
+This project is licensed under the [GNU General Public License v3.0 (GPL-3.0)](https://github.com/ZGxudQ/miui-community-auto-tasks/blob/main/LICENSE).

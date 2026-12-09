@@ -175,7 +175,7 @@ class TestEncryptedStateStore(unittest.TestCase):
             state_path = Path(tmpdir) / "state.enc"
             env = {
                 "GITHUB_ACTIONS": "true",
-                "GITHUB_REPOSITORY": "Alice/miui-forum-auto-tasks",
+                "GITHUB_REPOSITORY": "Alice/miui-community-auto-tasks",
                 "MIUI_STATE_FILE": str(state_path),
             }
             with patch.dict(os.environ, env, clear=True):
