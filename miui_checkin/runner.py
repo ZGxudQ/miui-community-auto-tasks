@@ -140,7 +140,7 @@ def run_single_account(
                 token = get_checkin_token(token_uid, config.preference, session=session)
 
             success, reason, detail = task_cls(account, token=token, session=session).execute()
-            if not success and reason == "cookie":
+            if not success and reason == "cookie" and attempt == 1:
                 cookie_expired = True
                 break
 

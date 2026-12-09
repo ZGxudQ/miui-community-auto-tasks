@@ -387,7 +387,7 @@ class WxSign(BaseTask):
     CONFIG_KEY = "WxSign"
     PARAMS = {"miui_vip_a_ph": "{miui_vip_a_ph}"}
     DATA = {"action": "WECHAT_CHECKIN_TASK"}
-    URL_SIGN = "https://api.vip.miui.com/mtop/planet/vip/member/addCommunityGrowUpPointByActionV2"
+    URL_SIGN = "https://api-alpha.vip.miui.com/mtop/planet/vip/member/addCommunityGrowUpPointByActionV2"
 
 
 for _task_cls in (

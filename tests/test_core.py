@@ -244,11 +244,11 @@ class TestTasksAndRunner(unittest.TestCase):
         self.assertIsNone(call_kwargs["data"])
         self.assertIsInstance(call_kwargs["params"]["oaid"], str)
 
-        # WxSign targets api.vip.miui.com and uses URL-encoded dict DATA
+        # WxSign targets api-alpha.vip.miui.com (matching miui_vip_a_* cookies) and uses URL-encoded dict DATA
         ok, reason, _ = WxSign(acc, session=mock_session).execute()
         self.assertTrue(ok)
         wx_kwargs = mock_session.post.call_args.kwargs
-        self.assertEqual(wx_kwargs["headers"]["Host"], "api.vip.miui.com")
+        self.assertEqual(wx_kwargs["headers"]["Host"], "api-alpha.vip.miui.com")
         self.assertIsInstance(wx_kwargs["data"], dict)
         self.assertEqual(wx_kwargs["data"]["action"], "WECHAT_CHECKIN_TASK")
 
